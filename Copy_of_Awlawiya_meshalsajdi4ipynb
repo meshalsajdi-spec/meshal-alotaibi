@@ -1,0 +1,363 @@
+{
+  "nbformat": 4,
+  "nbformat_minor": 5,
+  "metadata": {
+    "kernelspec": {
+      "display_name": "Python 3",
+      "language": "python",
+      "name": "python3"
+    },
+    "colab": {
+      "toc_visible": true,
+      "provenance": [],
+      "include_colab_link": true
+    }
+  },
+  "cells": [
+    {
+      "cell_type": "markdown",
+      "metadata": {
+        "id": "view-in-github",
+        "colab_type": "text"
+      },
+      "source": [
+        "<a href=\"https://colab.research.google.com/github/meshalsajdi-spec/meshal-alotaibi/blob/main/Copy_of_Awlawiya_meshalsajdi4ipynb\" target=\"_parent\"><img src=\"https://colab.research.google.com/assets/colab-badge.svg\" alt=\"Open In Colab\"/></a>"
+      ]
+    },
+    {
+      "id": "workshop-state",
+      "metadata": {
+        "id": "workshop-state",
+        "tags": [
+          "workshop-state"
+        ]
+      },
+      "cell_type": "code",
+      "source": [
+        "# workshop-state\n",
+        "STAGE = 1"
+      ],
+      "execution_count": 26,
+      "outputs": []
+    },
+    {
+      "cell_type": "markdown",
+      "source": [
+        "# New Section"
+      ],
+      "metadata": {
+        "id": "VPRXKrALtM4R"
+      },
+      "id": "VPRXKrALtM4R"
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "# project-file\n",
+        "write('tests/test_api.py', r'''from pathlib import Path\n",
+        "from fastapi.testclient import TestClient\n",
+        "\n",
+        "from app.main import create_app\n",
+        "from app.settings import Settings\n",
+        "\n",
+        "\n",
+        "def test_health_and_ready_when_model_exists() -> None:\n",
+        "    client = TestClient(create_app())\n",
+        "    assert client.get(\"/health\").status_code == 200\n",
+        "    ready = client.get(\"/ready\")\n",
+        "    assert ready.status_code == 200\n",
+        "    assert ready.json()[\"model_version\"] == \"synthetic-lr-v1\"\n",
+        "\n",
+        "\n",
+        "def test_predict_normal_ticket() -> None:\n",
+        "    client = TestClient(create_app())\n",
+        "    response = client.post(\n",
+        "        \"/v1/predict\",\n",
+        "        json={\"hours_open\": 2, \"followups\": 0, \"service_interrupted\": False},\n",
+        "    )\n",
+        "    assert response.status_code == 200\n",
+        "    body = response.json()\n",
+        "    assert body[\"priority\"] == \"normal\"\n",
+        "    assert 0.0 <= body[\"score\"] < 0.5\n",
+        "    assert body[\"model_version\"] == \"synthetic-lr-v1\"\n",
+        "\n",
+        "\n",
+        "def test_predict_high_ticket() -> None:\n",
+        "    client = TestClient(create_app())\n",
+        "    response = client.post(\n",
+        "        \"/v1/predict\",\n",
+        "        json={\"hours_open\": 60, \"followups\": 7, \"service_interrupted\": True},\n",
+        "    )\n",
+        "    assert response.status_code == 200\n",
+        "    body = response.json()\n",
+        "    assert body[\"priority\"] == \"high\"\n",
+        "    assert body[\"score\"] >= 0.5\n",
+        "\n",
+        "\n",
+        "def test_reject_string_followups() -> None:\n",
+        "    client = TestClient(create_app())\n",
+        "    response = client.post(\n",
+        "        \"/v1/predict\",\n",
+        "        json={\"hours_open\": 5, \"followups\": \"2\", \"service_interrupted\": False},\n",
+        "    )\n",
+        "    assert response.status_code == 422\n",
+        "\n",
+        "\n",
+        "def test_reject_fractional_followups() -> None:\n",
+        "    client = TestClient(create_app())\n",
+        "    response = client.post(\n",
+        "        \"/v1/predict\",\n",
+        "        json={\"hours_open\": 5, \"followups\": 0.5, \"service_interrupted\": False},\n",
+        "    )\n",
+        "    assert response.status_code == 422\n",
+        "\n",
+        "\n",
+        "def test_reject_extra_field() -> None:\n",
+        "    client = TestClient(create_app())\n",
+        "    response = client.post(\n",
+        "        \"/v1/predict\",\n",
+        "        json={\n",
+        "            \"hours_open\": 5,\n",
+        "            \"followups\": 1,\n",
+        "            \"service_interrupted\": False,\n",
+        "            \"extra_field\": \"not_allowed\",\n",
+        "        },\n",
+        "    )\n",
+        "    assert response.status_code == 422\n",
+        "\n",
+        "\n",
+        "def test_missing_model_returns_503_on_ready_and_predict(tmp_path: Path) -> None:\n",
+        "    missing_settings = Settings(model_path=tmp_path / \"missing.json\")\n",
+        "    with TestClient(create_app(missing_settings)) as client:\n",
+        "        assert client.get(\"/health\").status_code == 200\n",
+        "        assert client.get(\"/ready\").status_code == 503\n",
+        "        response = client.post(\n",
+        "            \"/v1/predict\",\n",
+        "            json={\"hours_open\": 2, \"followups\": 0, \"service_interrupted\": False},\n",
+        "        )\n",
+        "        assert response.status_code == 503\n",
+        "''')"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "mlPlyuDPtRMC",
+        "outputId": "ef239e5c-ec40-4659-9576-8aeb8424b212"
+      },
+      "id": "mlPlyuDPtRMC",
+      "execution_count": 27,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Saved tests/test_api.py\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "markdown",
+      "source": [
+        "# New Section"
+      ],
+      "metadata": {
+        "id": "4-7GyEAAtaPu"
+      },
+      "id": "4-7GyEAAtaPu"
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "# project-file\n",
+        "write('Dockerfile', r'''FROM python:3.11-slim\n",
+        "\n",
+        "LABEL org.opencontainers.image.title=\"awlawiya-priority-service\"\n",
+        "\n",
+        "WORKDIR /app\n",
+        "\n",
+        "COPY requirements.txt .\n",
+        "RUN pip install --no-cache-dir -r requirements.txt\n",
+        "\n",
+        "COPY app ./app\n",
+        "COPY model ./model\n",
+        "\n",
+        "RUN useradd --create-home --shell /bin/bash appuser\n",
+        "USER appuser\n",
+        "\n",
+        "EXPOSE 8000\n",
+        "\n",
+        "CMD [\"uvicorn\", \"app.main:app\", \"--host\", \"0.0.0.0\", \"--port\", \"8000\"]\n",
+        "''')"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "OeU3ZchOtkV1",
+        "outputId": "a1a54e40-1211-4f31-9e9d-11be522f5bea"
+      },
+      "id": "OeU3ZchOtkV1",
+      "execution_count": 32,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Saved Dockerfile\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "# project-file\n",
+        "write('compose.yaml', r'''services:\n",
+        "  api:\n",
+        "    build: .\n",
+        "    ports:\n",
+        "      - \"127.0.0.1:8081:8000\"\n",
+        "    environment:\n",
+        "      - MODEL_PATH=/app/model/priority.json\n",
+        "    healthcheck:\n",
+        "      test: [\"CMD\", \"python\", \"-c\", \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready')\"]\n",
+        "      interval: 5s\n",
+        "      timeout: 3s\n",
+        "      retries: 10\n",
+        "''')"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "dzmgqAfltrQA",
+        "outputId": "2038ad0d-b1ba-45ae-9031-88b57e940d9c"
+      },
+      "id": "dzmgqAfltrQA",
+      "execution_count": 33,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Saved compose.yaml\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "# project-file\n",
+        "write('.env.example', r'''API_PORT=8081\n",
+        "MODEL_PATH=model/priority.json\n",
+        "''')\n",
+        "```[cite: 7]\n",
+        "\n",
+        "---\n",
+        "\n",
+        "### ثالثاً: تعديلات اليوم الثالث (`STAGE = 3`)\n",
+        "\n",
+        "1. **في ملف سير العمل `.github/workflows/workshop.yml` على فرعك في GitHub** (أضف خطوة `Compile Python source` مباشرة قبل `Install and test`):\n",
+        "```yaml\n",
+        "      - name: Compile Python source\n",
+        "        run: python -m compileall app tests\n",
+        "\n",
+        "      - name: Install and test\n",
+        "        ...\n",
+        "```[cite: 7]\n",
+        "\n",
+        "2. **في خلية `app/domain.py`** (للتجربة المقصودة في PR ثم الإصلاح):\n",
+        "   * **الخطوة الأولى (التشغيل الأحمر المقصود):** غيّر `>= 0.5` إلى `> 0.5` في السطر الأخير، واحفظ إلى GitHub، وانسخ رابط التشغيل الأحمر:\n",
+        "     ```python\n",
+        "     return Prediction(\"high\" if score > 0.5 else \"normal\", round(score, 6), model.version)\n",
+        "     ```\n",
+        "   * **الخطوة الثانية (الإصلاح وإعادة الشرط الأصلي):** أعدها إلى `>= 0.5` واحفظ إلى GitHub:\n",
+        "     ```python\n",
+        "     return Prediction(\"high\" if score >= 0.5 else \"normal\", round(score, 6), model.version)\n",
+        "     ```[cite: 7]\n",
+        "\n",
+        "---\n",
+        "\n",
+        "### رابعاً: خلايا التوثيق (`README.md`، `ARCHITECTURE.md`، `REVIEW.md`)\n",
+        "\n",
+        "1. **خلية `README.md`:**\n",
+        "```python\n",
+        "# project-file\n",
+        "write('README.md', r'''# خدمة اقتراح أولوية تذاكر الدعم — أولوية (Awlawiya)\n",
+        "\n",
+        "خدمة ويب مبنية بـ FastAPI تستقبل بيانات تذكرة دعم مصطنعة وتُرجع اقتراحاً لأولويتها (`normal` أو `high`) مع الدرجة (`score`) وإصدار النموذج (`synthetic-lr-v1`) بناءً على النموذج الجاهز في `model/priority.json`.\n",
+        "\n",
+        "## عقد الواجهة (API Contract)\n",
+        "- **الحقول المطلوبة (يُرفض أي حقل إضافي):**\n",
+        "  - `hours_open`: عدد من `0` إلى `720`.\n",
+        "  - `followups`: عدد صحيح من `0` إلى `30` (تُرفض الكسور مثل `0.5` والنصوص مثل `\"2\"` برمز `422`).\n",
+        "  - `service_interrupted`: قيمة منطقية (`true` أو `false`).\n",
+        "- **قاعدة القرار:** إذا كانت `score >= 0.5` تكون الأولوية `high`، وإلا `normal`.\n",
+        "- **المسارات:** `GET /health`، `GET /ready`، `POST /v1/predict`، `GET /openapi.json`.\n",
+        "\n",
+        "## مثال طلب واستجابة\n",
+        "**الطلب (`POST /v1/predict`):**\n",
+        "```json\n",
+        "{\n",
+        "  \"hours_open\": 2,\n",
+        "  \"followups\": 0,\n",
+        "  \"service_interrupted\": false\n",
+        "}"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/",
+          "height": 147
+        },
+        "id": "egi7v-RBtyhG",
+        "outputId": "208a8155-11d5-4ac9-c497-d61b57d92837"
+      },
+      "id": "egi7v-RBtyhG",
+      "execution_count": 34,
+      "outputs": [
+        {
+          "output_type": "error",
+          "ename": "SyntaxError",
+          "evalue": "invalid character '،' (U+060C) (325979712.py, line 21)",
+          "traceback": [
+            "\u001b[0;36m  File \u001b[0;32m\"/tmp/ipykernel_5774/325979712.py\"\u001b[0;36m, line \u001b[0;32m21\u001b[0m\n\u001b[0;31m    * **الخطوة الأولى (التشغيل الأحمر المقصود):** غيّر `>= 0.5` إلى `> 0.5` في السطر الأخير، واحفظ إلى GitHub، وانسخ رابط التشغيل الأحمر:\u001b[0m\n\u001b[0m                                                                                           ^\u001b[0m\n\u001b[0;31mSyntaxError\u001b[0m\u001b[0;31m:\u001b[0m invalid character '،' (U+060C)\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "{\n",
+        "  \"priority\": \"normal\",\n",
+        "  \"score\": 0.004084,\n",
+        "  \"model_version\": \"synthetic-lr-v1\"\n",
+        "}"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "g6qkMe47uWdo",
+        "outputId": "d9af071d-43c9-4f81-f13d-290ab1c9b8ed"
+      },
+      "id": "g6qkMe47uWdo",
+      "execution_count": 37,
+      "outputs": [
+        {
+          "output_type": "execute_result",
+          "data": {
+            "text/plain": [
+              "{'priority': 'normal', 'score': 0.004084, 'model_version': 'synthetic-lr-v1'}"
+            ]
+          },
+          "metadata": {},
+          "execution_count": 37
+        }
+      ]
+    }
+  ]
+}
